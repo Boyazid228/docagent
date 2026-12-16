@@ -15,5 +15,16 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent}@db:5432/${POSTGRES_DB:-docagent}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
