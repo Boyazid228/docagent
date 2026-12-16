@@ -1,13 +1,25 @@
+import logging
+
+import psycopg
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
 
 
-@app.get("/")
-def read_root():
-    return {"Hello": "World"}
-
-
 @app.get("/health")
-def read_item():
-    return {"status": 200, "message": "okay"}
+def health():
+    try:
+        with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
+            conn.execute("SELECT 1")
+    except psycopg.Error:
+        logger.exception("Database health check failed")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "db": "error"},
+        )
+    return {"status": "ok", "db": "ok"}
