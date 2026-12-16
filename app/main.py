@@ -6,11 +6,20 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
+from contextlib import asynccontextmanager
+from app.db import init_db
+
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI()
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    init_db(settings.database_url, settings.embedding_dim)
+    yield  
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/health")

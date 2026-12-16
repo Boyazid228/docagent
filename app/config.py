@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+    embedding_model: str = "BAAI/bge-m3"
+    embedding_dim: int = 1024
 
 
 @lru_cache
