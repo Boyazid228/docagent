@@ -59,3 +59,32 @@ def add_chunk(chunk: ChunkIn, settings: Annotated[Settings, Depends(get_settings
             (chunk.doc_name, chunk.text, np.array(vector)),
         ).fetchone()
     return {"id": row[0]}
+
+
+@app.get("/search")
+def search(
+        q: str,
+        settings: Annotated[Settings, Depends(get_settings)],
+        k: int = 3,
+    ):
+ 
+    [vector] = embed([q])
+    qvec = np.array(vector)
+
+    with psycopg.connect(settings.database_url) as conn:
+        register_vector(conn)
+        rows = conn.execute(
+            """
+            SELECT id, doc_name, text, 1 - (embedding <=> %s) AS score
+            FROM chunks
+            ORDER BY embedding <=> %s
+            LIMIT %s
+            """,
+            (qvec, qvec, k)
+     
+        ).fetchall()
+        results = [
+            {"id": row[0], "doc_name": row[1], "text": row[2], "score": round(float(row[3]), 4)}
+            for row in rows
+        ]
+    return {"results": results}
