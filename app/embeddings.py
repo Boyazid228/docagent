@@ -7,15 +7,12 @@ from app.config import get_settings
 
 @lru_cache
 def get_model() -> SentenceTransformer:
-    model = SentenceTransformer(
-        get_settings().embedding_model
-    )
+    model = SentenceTransformer(get_settings().embedding_model, device=get_settings().embedding_device)
 
     return model
 
+
 def embed(texts: list[str]) -> list[list[float]]:
-    # TODO:
-    # 1. get the model via get_model()
-    # 2. encode texts with normalize_embeddings=True
-    # 3. return a plain Python list (numpy array -> .tolist())
-    ...
+    model = get_model()
+    vectors = model.encode(texts, normalize_embeddings=True)
+    return vectors.tolist()
