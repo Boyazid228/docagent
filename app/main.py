@@ -1,14 +1,17 @@
 import logging
+from contextlib import asynccontextmanager
 from typing import Annotated
 
+import numpy as np
 import psycopg
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
+from pgvector.psycopg import register_vector
+from pydantic import BaseModel
 
 from app.config import Settings, get_settings
-from contextlib import asynccontextmanager
 from app.db import init_db
-
+from app.embeddings import embed
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +20,8 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     init_db(settings.database_url, settings.embedding_dim)
-    yield  
+    yield
+
 
 app = FastAPI(lifespan=lifespan)
 
@@ -34,3 +38,24 @@ def health(settings: Annotated[Settings, Depends(get_settings)]):
             content={"status": "error", "db": "error"},
         )
     return {"status": "ok", "db": "ok"}
+
+
+class ChunkIn(BaseModel):
+    doc_name: str
+    text: str
+
+
+@app.post("/chunks", status_code=201)
+def add_chunk(chunk: ChunkIn, settings: Annotated[Settings, Depends(get_settings)]):
+    [vector] = embed([chunk.text])  # embed takes a list and returns a list
+    with psycopg.connect(settings.database_url) as conn:
+        register_vector(conn)
+        row = conn.execute(
+            """
+            INSERT INTO chunks (doc_name, text, embedding)
+            VALUES (%s, %s, %s)
+            RETURNING id
+            """,
+            (chunk.doc_name, chunk.text, np.array(vector)),
+        ).fetchone()
+    return {"id": row[0]}
