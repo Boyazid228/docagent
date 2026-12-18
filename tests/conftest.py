@@ -1,19 +1,22 @@
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
-import psycopg
 
+from app.batcher import EmbeddingBatcher
 from app.config import Settings, get_settings
-from app.main import app, get_pool
 from app.db import create_pool, init_db
+from app.main import app, get_batcher, get_pool
 
 
 @pytest.fixture
 def client():
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        database_url="postgresql://test:test@localhost/test"
+    )
     app.dependency_overrides[get_pool] = lambda: None
+    app.dependency_overrides[get_batcher] = lambda: None
     yield TestClient(app)
     app.dependency_overrides.clear()
-
-
 
 
 TEST_DB_URL = "postgresql://docagent:docagent@localhost:5434/docagent_test"
@@ -30,12 +33,16 @@ def fake_embed(texts):
 
 @pytest.fixture
 def db_client(monkeypatch):
-    init_db(TEST_DB_URL, 1024)                     
+    init_db(TEST_DB_URL, 1024)
     with psycopg.connect(TEST_DB_URL) as conn:
-        conn.execute("TRUNCATE chunks")             
-    monkeypatch.setattr("app.main.embed", fake_embed) 
+        conn.execute("TRUNCATE chunks")
+    monkeypatch.setattr("app.main.embed", fake_embed)
     pool = create_pool(TEST_DB_URL)
     app.dependency_overrides[get_pool] = lambda: pool
+    batcher = EmbeddingBatcher(fake_embed)
+    batcher.start()
+    app.dependency_overrides[get_batcher] = lambda: batcher
     yield TestClient(app)
     app.dependency_overrides.clear()
+    batcher.stop()
     pool.close()

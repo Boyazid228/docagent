@@ -14,6 +14,7 @@ from psycopg_pool import ConnectionPool
 from app.config import Settings, get_settings
 from app.db import init_db, create_pool
 from app.embeddings import embed
+from app.batcher import EmbeddingBatcher
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +24,11 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     init_db(settings.database_url, settings.embedding_dim)
     app.state.pool = create_pool(settings.database_url)
+    app.state.batcher = EmbeddingBatcher(embed)
+    app.state.batcher.start()
     yield
     app.state.pool.close()
+    app.state.batcher.stop()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -32,6 +36,10 @@ app = FastAPI(lifespan=lifespan)
 
 def get_pool(request: Request) -> ConnectionPool:
     return request.app.state.pool
+
+
+def get_batcher(request :Request):
+    return request.app.state.batcher
 
 
 @app.get("/health")
@@ -72,12 +80,13 @@ def add_chunk(chunk: ChunkIn, pool: Annotated[ConnectionPool, Depends(get_pool)]
 def search(
         q: str,
         pool: Annotated[ConnectionPool, Depends(get_pool)],
+        batcher: Annotated[EmbeddingBatcher, Depends(get_batcher)],
         k: int = 3,
     ):
 
     t0 = time.perf_counter()
 
-    [vector] = embed([q])
+    vector = batcher.embed_one(q)
 
     t1 = time.perf_counter()
 
