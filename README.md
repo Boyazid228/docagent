@@ -34,6 +34,31 @@ Script: [`scripts/embedding_comparison.py`](scripts/embedding_comparison.py)
 
 ![Embedding model comparison](docs/images/embedding_comparison.png)
 
+
+## Performance
+
+Load test of `GET /search` with [k6](https://k6.io): 20 virtual users, 30 s,
+1 uvicorn worker, bge-m3 on CPU (12 cores), mean of 3 runs.
+
+| Step | RPS | p95 latency |
+|---|---|---|
+| Baseline | 11.0 | 1.95 s |
+| + psycopg connection pool | 11.6 | 1.89 s |
+| + dynamic batching of query embeddings | **31.3** | **0.83 s** |
+
+**Finding the bottleneck.** Per-stage timing showed that ~95% of request time
+was spent computing the query embedding: 20 threads called the model at the
+same time and competed for CPU cores (85 ms alone → ~1.6 s under load).
+The connection pool removed DB overhead (163 ms → 27 ms) but barely changed RPS.
+
+**Fix.** A background worker collects queries for up to 10 ms (max 32) and
+embeds them in one model call. Under load, 2,859 requests were served with
+213 model calls (avg batch 13.4).
+
+Reproduce: `docker run --rm -i --network host grafana/k6 run - < loadtest/search.js`
+
+
+
 ## Run locally
 
 ```bash
