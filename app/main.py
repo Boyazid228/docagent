@@ -5,13 +5,14 @@ import time
 
 import numpy as np
 import psycopg
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pgvector.psycopg import register_vector
 from pydantic import BaseModel
+from psycopg_pool import ConnectionPool
 
 from app.config import Settings, get_settings
-from app.db import init_db
+from app.db import init_db, create_pool
 from app.embeddings import embed
 
 logger = logging.getLogger(__name__)
@@ -21,10 +22,16 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = get_settings()
     init_db(settings.database_url, settings.embedding_dim)
+    app.state.pool = create_pool(settings.database_url)
     yield
+    app.state.pool.close()
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+def get_pool(request: Request) -> ConnectionPool:
+    return request.app.state.pool
 
 
 @app.get("/health")
@@ -47,10 +54,9 @@ class ChunkIn(BaseModel):
 
 
 @app.post("/chunks", status_code=201)
-def add_chunk(chunk: ChunkIn, settings: Annotated[Settings, Depends(get_settings)]):
+def add_chunk(chunk: ChunkIn, pool: Annotated[ConnectionPool, Depends(get_pool)]):
     [vector] = embed([chunk.text])  # embed takes a list and returns a list
-    with psycopg.connect(settings.database_url) as conn:
-        register_vector(conn)
+    with pool.connection() as conn:
         row = conn.execute(
             """
             INSERT INTO chunks (doc_name, text, embedding)
@@ -65,7 +71,7 @@ def add_chunk(chunk: ChunkIn, settings: Annotated[Settings, Depends(get_settings
 @app.get("/search")
 def search(
         q: str,
-        settings: Annotated[Settings, Depends(get_settings)],
+        pool: Annotated[ConnectionPool, Depends(get_pool)],
         k: int = 3,
     ):
 
@@ -77,9 +83,8 @@ def search(
 
     qvec = np.array(vector)
 
-    with psycopg.connect(settings.database_url) as conn:
+    with pool.connection() as conn:
         t_conn = time.perf_counter()
-        register_vector(conn)
         rows = conn.execute(
             """
             SELECT id, doc_name, text, 1 - (embedding <=> %s) AS score

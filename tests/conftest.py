@@ -2,16 +2,14 @@ import pytest
 from fastapi.testclient import TestClient
 import psycopg
 
-from app.db import init_db
 from app.config import Settings, get_settings
-from app.main import app
+from app.main import app, get_pool
+from app.db import create_pool, init_db
 
 
 @pytest.fixture
 def client():
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        database_url="postgresql://test:test@localhost/test"
-    )
+    app.dependency_overrides[get_pool] = lambda: None
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -36,6 +34,8 @@ def db_client(monkeypatch):
     with psycopg.connect(TEST_DB_URL) as conn:
         conn.execute("TRUNCATE chunks")             
     monkeypatch.setattr("app.main.embed", fake_embed) 
-    app.dependency_overrides[get_settings] = lambda: Settings(database_url=TEST_DB_URL)
+    pool = create_pool(TEST_DB_URL)
+    app.dependency_overrides[get_pool] = lambda: pool
     yield TestClient(app)
     app.dependency_overrides.clear()
+    pool.close()
