@@ -110,5 +110,4 @@ def search(
 
     t2 = time.perf_counter()
 
-    print(f"embed={(t1-t0)*1000:.1f}ms db={(t2-t1)*1000:.1f}ms connect={(t_conn-t1)*1000:.1f}ms")
     return {"results": results}
