@@ -17,6 +17,7 @@ def init_db(database_url: str, embedding_dim: int) -> None:
             )
             """
         )
+        conn.execute("ALTER TABLE chunks ADD COLUMN IF NOT EXISTS page INT") 
         conn.execute(
             """
             CREATE INDEX IF NOT EXISTS chunks_embedding_idx

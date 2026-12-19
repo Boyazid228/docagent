@@ -28,7 +28,7 @@ FAKE_VECTORS = {
 
 
 def fake_embed(texts):
-    return [FAKE_VECTORS[t] for t in texts]
+    return [FAKE_VECTORS.get(t, [0.0] * 1023 + [1.0]) for t in texts]
 
 
 @pytest.fixture

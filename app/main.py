@@ -1,24 +1,26 @@
 import logging
-from contextlib import asynccontextmanager
-from typing import Annotated
 import time
-
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+ 
 import numpy as np
 import psycopg
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
-from pgvector.psycopg import register_vector
-from pydantic import BaseModel
 from psycopg_pool import ConnectionPool
-
-from app.config import Settings, get_settings
-from app.db import init_db, create_pool
-from app.embeddings import embed
+from pydantic import BaseModel
+ 
 from app.batcher import EmbeddingBatcher
-
+from app.chunking import split_text
+from app.config import Settings, get_settings
+from app.db import create_pool, init_db
+from app.embeddings import embed
+from app.parsers import parse_docx, parse_pdf
+ 
 logger = logging.getLogger(__name__)
-
-
+ 
+ 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
@@ -27,21 +29,21 @@ async def lifespan(app: FastAPI):
     app.state.batcher = EmbeddingBatcher(embed)
     app.state.batcher.start()
     yield
-    app.state.pool.close()
     app.state.batcher.stop()
-
-
+    app.state.pool.close()
+ 
+ 
 app = FastAPI(lifespan=lifespan)
-
-
+ 
+ 
 def get_pool(request: Request) -> ConnectionPool:
     return request.app.state.pool
-
-
-def get_batcher(request :Request):
+ 
+ 
+def get_batcher(request: Request) -> EmbeddingBatcher:
     return request.app.state.batcher
-
-
+ 
+ 
 @app.get("/health")
 def health(settings: Annotated[Settings, Depends(get_settings)]):
     try:
@@ -54,13 +56,13 @@ def health(settings: Annotated[Settings, Depends(get_settings)]):
             content={"status": "error", "db": "error"},
         )
     return {"status": "ok", "db": "ok"}
-
-
+ 
+ 
 class ChunkIn(BaseModel):
     doc_name: str
     text: str
-
-
+ 
+ 
 @app.post("/chunks", status_code=201)
 def add_chunk(chunk: ChunkIn, pool: Annotated[ConnectionPool, Depends(get_pool)]):
     [vector] = embed([chunk.text])  # embed takes a list and returns a list
@@ -74,40 +76,77 @@ def add_chunk(chunk: ChunkIn, pool: Annotated[ConnectionPool, Depends(get_pool)]
             (chunk.doc_name, chunk.text, np.array(vector)),
         ).fetchone()
     return {"id": row[0]}
-
-
+ 
+ 
 @app.get("/search")
 def search(
-        q: str,
-        pool: Annotated[ConnectionPool, Depends(get_pool)],
-        batcher: Annotated[EmbeddingBatcher, Depends(get_batcher)],
-        k: int = 3,
-    ):
-
+    q: str,
+    pool: Annotated[ConnectionPool, Depends(get_pool)],
+    batcher: Annotated[EmbeddingBatcher, Depends(get_batcher)],
+    k: int = 3,
+):
     t0 = time.perf_counter()
-
-    vector = batcher.embed_one(q)
-
+    qvec = np.array(batcher.embed_one(q))
     t1 = time.perf_counter()
-
-    qvec = np.array(vector)
-
+ 
     with pool.connection() as conn:
-        t_conn = time.perf_counter()
         rows = conn.execute(
             """
-            SELECT id, doc_name, text, 1 - (embedding <=> %s) AS score
+            SELECT id, doc_name, page, text, 1 - (embedding <=> %s) AS score
             FROM chunks
             ORDER BY embedding <=> %s
             LIMIT %s
             """,
-            (qvec, qvec, k)
+            (qvec, qvec, k),
         ).fetchall()
-        results = [
-            {"id": row[0], "doc_name": row[1], "text": row[2], "score": round(float(row[3]), 4)}
-            for row in rows
-        ]
-
     t2 = time.perf_counter()
-
+ 
+    logger.info("search embed=%.1fms db=%.1fms", (t1 - t0) * 1000, (t2 - t1) * 1000)
+    results = [
+        {
+            "id": row[0],
+            "doc_name": row[1],
+            "page": row[2],
+            "text": row[3],
+            "score": round(float(row[4]), 4),
+        }
+        for row in rows
+    ]
     return {"results": results}
+ 
+ 
+@app.post("/documents", status_code=201)
+def upload_document(
+    file: UploadFile, pool: Annotated[ConnectionPool, Depends(get_pool)]
+):
+    name = file.filename or "unnamed"
+    data = file.file.read()
+ 
+    ext = Path(name).suffix.lower()
+    if ext == ".pdf":
+        pages = parse_pdf(data)
+    elif ext == ".docx":
+        pages = parse_docx(data)
+    else:
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX are supported")
+ 
+    rows = []
+    for page, text in pages:
+        for chunk in split_text(text):
+            rows.append((page, chunk))
+ 
+    if not rows:
+        raise HTTPException(status_code=422, detail="No text found in document")
+ 
+    vectors = embed([chunk for _, chunk in rows])  # one model call for the whole document
+ 
+    with pool.connection() as conn, conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO chunks (doc_name, page, text, embedding) VALUES (%s, %s, %s, %s)",
+            [
+                (name, page, chunk, np.array(vector))
+                for (page, chunk), vector in zip(rows, vectors)
+            ],
+        )
+    return {"doc_name": name, "chunks": len(rows)}
+ 
