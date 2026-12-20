@@ -35,7 +35,30 @@ async def lifespan(app: FastAPI):
  
 app = FastAPI(lifespan=lifespan)
  
- 
+
+def search_chunks(pool: ConnectionPool, qvec, k: int) -> list[dict]:
+    with pool.connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, doc_name, page, text, 1 - (embedding <=> %s) AS score
+            FROM chunks
+            ORDER BY embedding <=> %s
+            LIMIT %s
+            """,
+            (qvec, qvec, k),
+        ).fetchall()
+    return [
+        {
+            "id": row[0],
+            "doc_name": row[1],
+            "page": row[2],
+            "text": row[3],
+            "score": round(float(row[4]), 4),
+        }
+        for row in rows
+    ]
+
+
 def get_pool(request: Request) -> ConnectionPool:
     return request.app.state.pool
  
@@ -88,31 +111,11 @@ def search(
     t0 = time.perf_counter()
     qvec = np.array(batcher.embed_one(q))
     t1 = time.perf_counter()
- 
-    with pool.connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT id, doc_name, page, text, 1 - (embedding <=> %s) AS score
-            FROM chunks
-            ORDER BY embedding <=> %s
-            LIMIT %s
-            """,
-            (qvec, qvec, k),
-        ).fetchall()
+    results = search_chunks(pool, qvec, k)
     t2 = time.perf_counter()
- 
     logger.info("search embed=%.1fms db=%.1fms", (t1 - t0) * 1000, (t2 - t1) * 1000)
-    results = [
-        {
-            "id": row[0],
-            "doc_name": row[1],
-            "page": row[2],
-            "text": row[3],
-            "score": round(float(row[4]), 4),
-        }
-        for row in rows
-    ]
     return {"results": results}
+    
  
  
 @app.post("/documents", status_code=201)
