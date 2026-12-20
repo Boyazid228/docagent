@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     embedding_dim: int = 1024
     embedding_device: str = "cpu"
 
+    ollama_url: str = "http://localhost:11434" 
+    llm_model: str = "exaone3.5:2.4b"
+
 
 @lru_cache
 def get_settings():
