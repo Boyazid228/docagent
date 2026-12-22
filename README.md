@@ -35,6 +35,28 @@ Script: [`scripts/embedding_comparison.py`](scripts/embedding_comparison.py)
 ![Embedding model comparison](docs/images/embedding_comparison.png)
 
 
+## How it works
+
+1. **Upload** — `POST /documents` accepts PDF/DOCX, extracts text per page
+   (pypdf, python-docx), splits it into 500-char chunks with 100-char overlap
+   and stores bge-m3 embeddings in PostgreSQL + pgvector (HNSW index).
+2. **Retrieve** — `POST /ask` embeds the question (dynamic batching), takes the
+   top-5 chunks by cosine similarity and drops those below `min_score`.
+3. **Answer** — if nothing relevant is found, returns
+   "문서에서 답을 찾을 수 없습니다." without calling the LLM. Otherwise a local
+   LLM (EXAONE 3.5 2.4B via Ollama, runs on a 4 GB GPU) answers **only** from
+   the numbered sources and cites them as `[1]`, `[2]`.
+
+Example:
+> **Q:** 연차휴가는 며칠이에요?
+> **A:** 연차휴가는 15일입니다 [1].  — sources: `sample.pdf, p.1`
+
+Without RAG the same model answered from general knowledge
+("최대 20일에서 25일까지"), with no source.
+
+> EXAONE 3.5 is licensed for non-commercial use only.
+
+
 ## Performance
 
 Load test of `GET /search` with [k6](https://k6.io): 20 virtual users, 30 s,
