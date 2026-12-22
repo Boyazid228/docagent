@@ -17,6 +17,9 @@ from app.config import Settings, get_settings
 from app.db import create_pool, init_db
 from app.embeddings import embed
 from app.parsers import parse_docx, parse_pdf
+from app.llm import generate
+from app.prompts import SYSTEM_PROMPT, build_prompt
+
  
 logger = logging.getLogger(__name__)
  
@@ -34,6 +37,25 @@ async def lifespan(app: FastAPI):
  
  
 app = FastAPI(lifespan=lifespan)
+
+NOT_FOUND = "문서에서 답을 찾을 수 없습니다."
+
+
+class AskIn(BaseModel):
+    question: str
+
+
+
+
+
+
+
+def get_pool(request: Request) -> ConnectionPool:
+    return request.app.state.pool
+ 
+ 
+def get_batcher(request: Request) -> EmbeddingBatcher:
+    return request.app.state.batcher
  
 
 def search_chunks(pool: ConnectionPool, qvec, k: int) -> list[dict]:
@@ -59,14 +81,27 @@ def search_chunks(pool: ConnectionPool, qvec, k: int) -> list[dict]:
     ]
 
 
-def get_pool(request: Request) -> ConnectionPool:
-    return request.app.state.pool
- 
- 
-def get_batcher(request: Request) -> EmbeddingBatcher:
-    return request.app.state.batcher
- 
- 
+@app.post("/ask")
+def ask(
+    body: AskIn,
+    pool: Annotated[ConnectionPool, Depends(get_pool)],
+    batcher: Annotated[EmbeddingBatcher, Depends(get_batcher)],
+    settings: Annotated[Settings, Depends(get_settings)],
+):
+    qvec = np.array(batcher.embed_one(body.question))
+    chunks = search_chunks(pool, qvec, 5)
+    relevant = [c for c in chunks if c["score"] >= settings.min_score]
+    if not relevant:
+        return {"answer": NOT_FOUND, "sources": []}
+
+    answer = generate(SYSTEM_PROMPT, build_prompt(body.question, relevant))
+    sources = [
+        {"n": i, "doc_name": c["doc_name"], "page": c["page"], "score": c["score"]}
+        for i, c in enumerate(relevant, start=1)
+    ]
+    return {"answer": answer, "sources": sources}
+    
+
 @app.get("/health")
 def health(settings: Annotated[Settings, Depends(get_settings)]):
     try:

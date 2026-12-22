@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     ollama_url: str = "http://localhost:11434" 
     llm_model: str = "exaone3.5:2.4b"
 
+    min_score: float = 0.5
+
 
 @lru_cache
 def get_settings():
