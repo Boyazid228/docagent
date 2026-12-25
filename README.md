@@ -2,15 +2,17 @@
 
 Q&A over internal company documents. An employee asks a question in Korean or English,
 DocAgent finds the relevant parts of the company's regulations and manuals
-(PDF, DOCX, HWPX) and answers with citations to the source document.
+(PDF, DOCX) and answers with citations to the source document.
 
-> 🚧 Work in progress. Done so far: API skeleton, Postgres + pgvector, embedding model selection.
+> 🚧 Work in progress. Done: upload (PDF/DOCX), article-aware chunking, vector search,
+> `/ask` with citations (local LLM), load testing, retrieval eval. Next: answer eval, reranker.
 
 ## Tech stack
 
 - **API:** FastAPI
 - **Database:** PostgreSQL + pgvector (HNSW index, cosine distance)
 - **Embeddings:** BAAI/bge-m3 (local, multilingual)
+- **LLM:** EXAONE 3.5 2.4B via Ollama (local)
 - **Infrastructure:** Docker Compose
 
 ## Why bge-m3
@@ -38,8 +40,10 @@ Script: [`scripts/embedding_comparison.py`](scripts/embedding_comparison.py)
 ## How it works
 
 1. **Upload** — `POST /documents` accepts PDF/DOCX, extracts text per page
-   (pypdf, python-docx), splits it into 500-char chunks with 100-char overlap
-   and stores bge-m3 embeddings in PostgreSQL + pgvector (HNSW index).
+   (pypdf, python-docx), strips the law.go.kr (법제처) page header and splits
+   legal-style documents by article (`제N조`); other documents fall back to
+   500-char chunks with 100-char overlap. Embeddings (bge-m3) are stored in
+   PostgreSQL + pgvector.
 2. **Retrieve** — `POST /ask` embeds the question (dynamic batching), takes the
    top-5 chunks by cosine similarity and drops those below `min_score`.
 3. **Answer** — if nothing relevant is found, returns
@@ -79,7 +83,29 @@ embeds them in one model call. Under load, 2,859 requests were served with
 
 Reproduce: `docker run --rm -i --network host grafana/k6 run - < loadtest/search.js`
 
+## Retrieval quality
 
+Evaluated on 40 Korean questions over the Labor Standards Act
+(근로기준법, 32 pages): 36 answerable (direct, colloquial, paraphrase) and
+4 with no answer in the document. Metric: **hit@5**, i.e. whether the correct
+page is among the top 5 search results (`eval/run_eval.py`).
+
+| Chunking | hit@5 |
+|---|---|
+| Fixed 500 chars, overlap 100 | 92% (33/36) |
+| By article (`제N조`) + page-header cleanup | 100% (36/36) |
+
+Fixed-size chunks cut articles in half and mixed them with neighbours: e.g.
+제50조 (40-hour week) sat at the end of a chunk full of unrelated wage rules,
+so the search missed it. Korean internal regulations (취업규칙, 인사규정) use the
+same `제N조(제목)` structure, so splitting by article generalizes beyond this
+document. Documents without articles fall back to per-page fixed-size chunking.
+
+**Limitations.** The test set is small and written for this one document, so
+100% does not mean retrieval is perfect. Similarity scores of answerable and
+unanswerable questions overlap (0.48–0.76 vs 0.41–0.61), so a single
+`min_score` threshold cannot reliably detect "no answer". A reranker is the
+next step.
 
 ## Run locally
 
@@ -96,6 +122,6 @@ API docs: http://localhost:8000/docs
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+docker compose up -d db
 pytest -q
 ```
-
