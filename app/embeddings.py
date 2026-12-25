@@ -7,7 +7,9 @@ from app.config import get_settings
 
 @lru_cache
 def get_model() -> SentenceTransformer:
-    model = SentenceTransformer(get_settings().embedding_model, device=get_settings().embedding_device)
+    model = SentenceTransformer(
+        get_settings().embedding_model, device=get_settings().embedding_device
+    )
 
     return model
 

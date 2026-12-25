@@ -16,14 +16,13 @@ class EmbeddingBatcher:
         self.thread.start()
 
     def stop(self):
-        self.queue.put(None) 
+        self.queue.put(None)
         self.thread.join(timeout=5)
 
     def embed_one(self, text):
         future = Future()
         self.queue.put((text, future))
         return future.result(timeout=30)
-
 
     def _worker(self):
         while True:

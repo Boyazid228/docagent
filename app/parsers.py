@@ -5,11 +5,11 @@ from pypdf import PdfReader
 
 
 def parse_pdf(data: bytes) -> list[tuple[int, str]]:
-    reader = PdfReader(io.BytesIO(data))     
+    reader = PdfReader(io.BytesIO(data))
     pages = []
-    for i, page in enumerate(reader.pages, start=1): 
-        text = page.extract_text() or ""    
-        if text.strip():                    
+    for i, page in enumerate(reader.pages, start=1):
+        text = page.extract_text() or ""
+        if text.strip():
             pages.append((i, text))
     return pages
 
