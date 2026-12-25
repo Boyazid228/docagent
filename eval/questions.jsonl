@@ -1,0 +1,40 @@
+{"id": 1, "question": "연차휴가는 며칠이에요?", "pages": [17, 18], "answer_contains": "15일", "type": "direct"}
+{"id": 2, "question": "1년 일하면 휴가 며칠 받을 수 있어요?", "pages": [17, 18], "answer_contains": "15일", "type": "paraphrase"}
+{"id": 3, "question": "입사한 지 1년이 안 됐는데 연차 있어요?", "pages": [18], "answer_contains": "1개월 개근 시 1일", "type": "direct"}
+{"id": 4, "question": "오래 다니면 연차가 최대 며칠까지 늘어나요?", "pages": [18], "answer_contains": "25일", "type": "direct"}
+{"id": 5, "question": "일주일에 최대 몇 시간 일할 수 있어요?", "pages": [13], "answer_contains": "40시간", "type": "direct"}
+{"id": 6, "question": "하루에 몇 시간 넘게 일하면 안 돼요?", "pages": [13], "answer_contains": "8시간", "type": "paraphrase"}
+{"id": 7, "question": "야근은 일주일에 최대 몇 시간까지 할 수 있어요?", "pages": [15], "answer_contains": "12시간", "type": "colloquial"}
+{"id": 8, "question": "야근하면 돈 더 받아요?", "pages": [16], "answer_contains": "100분의 50", "type": "colloquial"}
+{"id": 9, "question": "밤 10시 이후에 일하면 수당이 얼마나 붙어요?", "pages": [17], "answer_contains": "100분의 50", "type": "direct"}
+{"id": 10, "question": "휴일에 8시간 넘게 일하면 얼마 더 받아요?", "pages": [17], "answer_contains": "100분의 100", "type": "direct"}
+{"id": 11, "question": "8시간 일하면 쉬는 시간은 얼마나 줘야 돼요?", "pages": [16], "answer_contains": "1시간", "type": "colloquial"}
+{"id": 12, "question": "4시간 일하면 휴게시간이 있어요?", "pages": [16], "answer_contains": "30분", "type": "direct"}
+{"id": 13, "question": "주휴일은 일주일에 며칠 보장돼요?", "pages": [16], "answer_contains": "1회", "type": "direct"}
+{"id": 14, "question": "월급은 한 달에 몇 번 줘야 해요?", "pages": [8], "answer_contains": "1회", "type": "colloquial"}
+{"id": 15, "question": "회사가 월급을 상품권으로 줘도 되나요?", "pages": [8], "answer_contains": "통화", "type": "colloquial"}
+{"id": 16, "question": "회사 그만두면 남은 월급은 언제까지 받아요?", "pages": [6], "answer_contains": "14일", "type": "colloquial"}
+{"id": 17, "question": "퇴사하면 정산은 며칠 안에 해줘야 하나요?", "pages": [6], "answer_contains": "14일", "type": "paraphrase"}
+{"id": 18, "question": "회사 사정으로 쉬게 되면 월급은 얼마나 받아요?", "pages": [13], "answer_contains": "100분의 70", "type": "colloquial"}
+{"id": 19, "question": "아이가 아파서 급하게 돈이 필요하면 월급날 전에 받을 수 있어요?", "pages": [13], "answer_contains": "지급기일 전", "type": "colloquial"}
+{"id": 20, "question": "해고하려면 며칠 전에 알려줘야 해요?", "pages": [4], "answer_contains": "30일", "type": "direct"}
+{"id": 21, "question": "갑자기 오늘부터 나오지 말라고 하면 어떻게 돼요?", "pages": [4, 5], "answer_contains": "30일분", "type": "colloquial"}
+{"id": 22, "question": "해고 통보를 말로만 해도 되나요?", "pages": [5], "answer_contains": "서면", "type": "colloquial"}
+{"id": 23, "question": "부당하게 해고당하면 어디에 신청해요?", "pages": [5], "answer_contains": "노동위원회", "type": "direct"}
+{"id": 24, "question": "부당해고 구제신청은 언제까지 해야 돼요?", "pages": [5], "answer_contains": "3개월", "type": "direct"}
+{"id": 25, "question": "다쳐서 쉬고 있는 동안 해고할 수 있어요?", "pages": [4], "answer_contains": "30일", "type": "colloquial"}
+{"id": 26, "question": "출산휴가는 며칠이에요?", "pages": [22], "answer_contains": "90일", "type": "direct"}
+{"id": 27, "question": "쌍둥이를 임신하면 출산휴가가 더 길어요?", "pages": [22], "answer_contains": "120일", "type": "colloquial"}
+{"id": 28, "question": "생리휴가는 한 달에 며칠이에요?", "pages": [22], "answer_contains": "1일", "type": "direct"}
+{"id": 29, "question": "임신 중인데 밤에 일해야 하나요?", "pages": [21], "answer_contains": "오후 10시부터 오전 6시", "type": "colloquial"}
+{"id": 30, "question": "몇 살부터 일할 수 있어요?", "pages": [21], "answer_contains": "15세", "type": "colloquial"}
+{"id": 31, "question": "고등학생 알바는 하루에 몇 시간까지 일할 수 있어요?", "pages": [21], "answer_contains": "7시간", "type": "colloquial"}
+{"id": 32, "question": "근로계약서에 꼭 들어가야 하는 내용이 뭐예요?", "pages": [3], "answer_contains": "임금", "type": "direct"}
+{"id": 33, "question": "회사가 그만두면 위약금을 내라고 계약서에 쓸 수 있어요?", "pages": [3], "answer_contains": "위약금", "type": "colloquial"}
+{"id": 34, "question": "상사가 계속 괴롭히면 회사에 신고할 수 있나요?", "pages": [23], "answer_contains": "신고", "type": "colloquial"}
+{"id": 35, "question": "직장 내 괴롭힘이 뭐예요?", "pages": [23], "answer_contains": "업무상 적정범위", "type": "direct"}
+{"id": 36, "question": "취업규칙은 몇 명 이상 회사에서 만들어야 해요?", "pages": [26], "answer_contains": "10명", "type": "direct"}
+{"id": 37, "question": "회사 주차장은 어디에 있어요?", "pages": [], "answer_contains": "문서에서 답을 찾을 수 없습니다", "type": "no_answer"}
+{"id": 38, "question": "점심 식대는 얼마 지원돼요?", "pages": [], "answer_contains": "문서에서 답을 찾을 수 없습니다", "type": "no_answer"}
+{"id": 39, "question": "재택근무는 일주일에 며칠 가능해요?", "pages": [], "answer_contains": "문서에서 답을 찾을 수 없습니다", "type": "no_answer"}
+{"id": 40, "question": "회사 와이파이 비밀번호가 뭐예요?", "pages": [], "answer_contains": "문서에서 답을 찾을 수 없습니다", "type": "no_answer"}
