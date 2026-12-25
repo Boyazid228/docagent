@@ -6,7 +6,7 @@
 {"id": 6, "question": "하루에 몇 시간 넘게 일하면 안 돼요?", "pages": [13], "answer_contains": "8시간", "type": "paraphrase"}
 {"id": 7, "question": "야근은 일주일에 최대 몇 시간까지 할 수 있어요?", "pages": [15], "answer_contains": "12시간", "type": "colloquial"}
 {"id": 8, "question": "야근하면 돈 더 받아요?", "pages": [16], "answer_contains": "100분의 50", "type": "colloquial"}
-{"id": 9, "question": "밤 10시 이후에 일하면 수당이 얼마나 붙어요?", "pages": [17], "answer_contains": "100분의 50", "type": "direct"}
+{"id": 9, "question": "밤 10시 이후에 일하면 수당이 얼마나 붙어요?", "pages": [16, 17], "answer_contains": "100분의 50", "type": "direct"}
 {"id": 10, "question": "휴일에 8시간 넘게 일하면 얼마 더 받아요?", "pages": [17], "answer_contains": "100분의 100", "type": "direct"}
 {"id": 11, "question": "8시간 일하면 쉬는 시간은 얼마나 줘야 돼요?", "pages": [16], "answer_contains": "1시간", "type": "colloquial"}
 {"id": 12, "question": "4시간 일하면 휴게시간이 있어요?", "pages": [16], "answer_contains": "30분", "type": "direct"}

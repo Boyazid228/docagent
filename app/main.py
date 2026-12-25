@@ -12,7 +12,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
 from app.batcher import EmbeddingBatcher
-from app.chunking import split_text
+from app.chunking import split_text, chunk_pages
 from app.config import Settings, get_settings
 from app.db import create_pool, init_db
 from app.embeddings import embed
@@ -161,11 +161,9 @@ def upload_document(
         pages = parse_docx(data)
     else:
         raise HTTPException(status_code=415, detail="Only PDF and DOCX are supported")
-
-    rows = []
-    for page, text in pages:
-        for chunk in split_text(text):
-            rows.append((page, chunk))
+    
+    
+    rows = chunk_pages(pages)
 
     if not rows:
         raise HTTPException(status_code=422, detail="No text found in document")

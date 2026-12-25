@@ -48,3 +48,28 @@ def split_by_articles(text: str, max_size: int = 1000) -> list[str]:
             sres.append(chunk)
 
     return sres
+
+
+def chunk_pages(pages: list[tuple[int | None, str]]) -> list[tuple[int | None, str]]:
+    full = ""
+    starts = []
+    for page, text in pages:
+        starts.append((len(full), page))
+        full += clean_page(text) + "\n"
+
+    if len(ARTICLE_RE.findall(full)) < 3:
+        return [
+            (page, chunk)
+            for page, text in pages
+            for chunk in split_text(clean_page(text))
+        ]
+    rows = []
+    pos = 0
+    for chunk in split_by_articles(full):
+        idx = full.find(chunk, pos)  # где этот чанк лежит в full
+        for offset, p in starts:
+            if offset <= idx:
+                page = p
+        rows.append((page, chunk))
+        pos = idx + 1
+    return rows

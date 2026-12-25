@@ -1,6 +1,6 @@
 import pytest
 
-from app.chunking import clean_page, split_by_articles, split_text
+from app.chunking import clean_page, split_by_articles, split_text, chunk_pages
 
 
 def test_empty_text_returns_no_chunks():
@@ -56,3 +56,9 @@ def test_plain_text_falls_back_to_split_text():
 def test_few_articles_falls_back_to_split_text():
     text = "회사 소개\n제1조(목적) aaa"
     assert split_by_articles(text) == split_text(text)
+
+
+def test_chunk_pages_keeps_page_numbers():
+    pages = [(1, "제1조(a) aaa\n제2조(b) bbb"), (2, "제3조(c) ccc")]
+    rows = chunk_pages(pages)
+    assert [p for p, _ in rows] == [1, 1, 2]
