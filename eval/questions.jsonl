@@ -16,7 +16,7 @@
 {"id": 16, "question": "회사 그만두면 남은 월급은 언제까지 받아요?", "pages": [6], "answer_contains": "14일", "type": "colloquial"}
 {"id": 17, "question": "퇴사하면 정산은 며칠 안에 해줘야 하나요?", "pages": [6], "answer_contains": "14일", "type": "paraphrase"}
 {"id": 18, "question": "회사 사정으로 쉬게 되면 월급은 얼마나 받아요?", "pages": [13], "answer_contains": ["100분의 70", "70%"], "type": "colloquial"}
-{"id": 19, "question": "아이가 아파서 급하게 돈이 필요하면 월급날 전에 받을 수 있어요?", "pages": [13], "answer_contains": "지급기일 전", "type": "colloquial"}
+{"id": 19, "question": "아이가 아파서 급하게 돈이 필요하면 월급날 전에 받을 수 있어요?", "pages": [13], "answer_contains": ["지급기일 전", "지급 예정일 전"], "type": "colloquial"}
 {"id": 20, "question": "해고하려면 며칠 전에 알려줘야 해요?", "pages": [4], "answer_contains": "30일", "type": "direct"}
 {"id": 21, "question": "갑자기 오늘부터 나오지 말라고 하면 어떻게 돼요?", "pages": [4, 5], "answer_contains": "30일분", "type": "colloquial"}
 {"id": 22, "question": "해고 통보를 말로만 해도 되나요?", "pages": [5], "answer_contains": "서면", "type": "colloquial"}

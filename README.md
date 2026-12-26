@@ -127,6 +127,16 @@ Kept the base prompt. Remaining errors are reasoning errors with the correct
 article already in context (retrieval is at 100%), so generation is now the
 bottleneck.
 
+| Model (base prompt) | Accuracy | Latency (warm, avg) |
+|---|---|---|
+| EXAONE 3.5 2.4B (100% GPU) | ~89% | ~2.5 s |
+| EXAONE 3.5 7.8B (5.5 GB, 51% CPU / 49% GPU on a 4 GB GPU) | 82% | ~7 s |
+
+7.8B hallucinated less and refused correctly in meaning, but not with the exact
+refusal phrase, and mixed up adult/minor working-hour limits. Kept 2.4B as the
+default for latency. Relying on the LLM to output an exact refusal string is
+fragile; detecting "no answer" in code (reranker score) is the next step.
+
 
 ## Run locally
 
