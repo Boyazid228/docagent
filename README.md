@@ -107,6 +107,27 @@ unanswerable questions overlap (0.48–0.76 vs 0.41–0.61), so a single
 `min_score` threshold cannot reliably detect "no answer". A reranker is the
 next step.
 
+
+## Answer quality
+
+`eval/run_answer_eval.py` sends every question to `/ask` and checks the answer
+for the expected fact (equivalent formats accepted, e.g. "70%" = "100분의 70");
+no-answer questions must return the exact refusal phrase. Mean of 3 runs, because
+answers vary slightly between runs even at temperature 0.
+
+| System prompt (EXAONE 3.5 2.4B) | Accuracy |
+|---|---|
+| Base rules (sources only, cite, refuse) | **90%** (90 / 90 / 90) |
+| + 3 rules (exact numbers, general rule first, user's situation) | 87% (85 / 88 / 88) |
+| + only "apply the user's situation" rule | 89% (88 / 90 / 90) |
+
+Extra rules fixed one question (minors' working hours) but broke refusals:
+the 2.4B model started refusing in its own words or inventing answers.
+Kept the base prompt. Remaining errors are reasoning errors with the correct
+article already in context (retrieval is at 100%), so generation is now the
+bottleneck.
+
+
 ## Run locally
 
 ```bash
